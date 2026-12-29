@@ -2845,7 +2845,12 @@ footer {
     margin: 0;
 }
 
+#projects .tag-list {
+    margin-top: 14px;
+}
+
 #projects .repo-card-footer {
+    flex-wrap: wrap;
     justify-content: flex-start;
     gap: 14px;
     margin-top: 20px;

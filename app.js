@@ -78,13 +78,52 @@
         }, 2800);
     }
 
+    const excludedRepositories = new Set(["sumanmistry306", "my-portfolio"]);
+    const projectMetadata = {
+        "hexer-ai-security-assistant": {
+            status: "OPEN SOURCE",
+            technologies: ["HTML", "CSS", "JavaScript", "Node.js", "Express", "Google Gemini API"],
+            liveUrl: null
+        },
+        mobikit: {
+            status: "ANDROID APP · v1.0.0",
+            technologies: ["Kotlin", "Jetpack Compose", "Material 3", "Room", "Hilt", "DataStore"],
+            liveUrl: "https://sumanmistry306.github.io/MobiKit/",
+            liveLabel: "Project site ↗",
+            releaseUrl: "https://github.com/SumanMistry306/MobiKit/releases/tag/v1.0.0",
+            releaseLabel: "Release APK ↗"
+        },
+        "acceess-portal.xyz": {
+            status: "LIVE DEMO",
+            technologies: ["HTML", "CSS", "JavaScript", "zxcvbn", "Web Crypto API"],
+            liveUrl: "https://sumanmistry306.github.io/acceess-portal.xyz/",
+            liveLabel: "Live demo ↗"
+        }
+    };
     const repositoryFallback = [
         {
-            name: "algorithm-tool",
-            html_url: "https://github.com/SumanMistry306/algorithm-tool",
-            description: null,
+            name: "hexer-ai-security-assistant",
+            html_url: "https://github.com/SumanMistry306/hexer-ai-security-assistant",
+            description: "An AI-powered security assistant designed to support security analysis, intelligent assistance, and cybersecurity workflows.",
+            language: "JavaScript",
+            fork: false,
+            archived: false
+        },
+        {
+            name: "MobiKit",
+            html_url: "https://github.com/SumanMistry306/MobiKit",
+            description: "An offline-focused Android cybersecurity education application featuring heuristic-based URL security analysis, phishing awareness guides, and interactive cybersecurity learning.",
+            language: "Kotlin",
+            fork: false,
+            archived: false
+        },
+        {
+            name: "acceess-portal.xyz",
+            html_url: "https://github.com/SumanMistry306/acceess-portal.xyz",
+            description: "ACCESS PORTAL is a privacy-focused password security analyzer featuring real-time strength assessment, advanced security insights, and secure password generation with a premium neon-blue cybersecurity interface.",
             language: "CSS",
-            fork: false
+            fork: false,
+            archived: false
         }
     ];
     let repositories = [];
@@ -112,6 +151,7 @@
         if (!projectList) return;
         projectList.replaceChildren();
         repositories.forEach((repository) => {
+            const meta = projectMetadata[repository.name.toLowerCase()] || {};
             const card = makeElement("article", "repo-card");
             const preview = makeElement("div", "repo-preview");
             preview.setAttribute("aria-hidden", "true");
@@ -123,18 +163,30 @@
             preview.append(processingVisual);
 
             const cardBody = makeElement("div", "repo-card-body");
-            const status = makeElement("span", "repo-status", "WORK IN PROGRESS");
+            const status = makeElement("span", "repo-status", meta.status || "PUBLIC REPOSITORY");
             const title = makeElement("h4", "", repository.name);
             cardBody.append(status, title);
             if (repository.description) {
                 cardBody.append(makeElement("p", "", repository.description));
             }
+            if (Array.isArray(meta.technologies) && meta.technologies.length > 0) {
+                const techList = makeElement("div", "tag-list");
+                techList.setAttribute("aria-label", `Technologies used in ${repository.name}`);
+                meta.technologies.forEach((tech) => techList.append(makeElement("span", "", tech)));
+                cardBody.append(techList);
+            }
 
             const footer = makeElement("div", "repo-card-footer");
             footer.append(createExternalLink(repository.html_url, "View repository ↗"));
+            if (meta.liveUrl) {
+                footer.append(createExternalLink(meta.liveUrl, meta.liveLabel || "Live demo ↗"));
+            }
+            if (meta.releaseUrl) {
+                footer.append(createExternalLink(meta.releaseUrl, meta.releaseLabel || "Release ↗"));
+            }
             if (repository.language) {
                 const language = makeElement("span", "repo-language", repository.language);
-                language.setAttribute("aria-label", `Technology: ${repository.language}`);
+                language.setAttribute("aria-label", `Primary language: ${repository.language}`);
                 footer.append(language);
             }
             cardBody.append(footer);
@@ -142,7 +194,7 @@
             projectList.append(card);
         });
         if (repositories.length === 0) {
-            projectList.append(makeElement("p", "loading-note", "The algorithm-tool repository is unavailable."));
+            projectList.append(makeElement("p", "loading-note", "No public project repositories are available."));
         }
     };
 
@@ -155,21 +207,24 @@
             if (!response.ok) throw new Error(`GitHub API returned ${response.status}`);
             const data = await response.json();
             if (!Array.isArray(data)) throw new Error("GitHub API returned an unexpected response");
-            repositories = data
-                .filter((repository) => !repository.fork && repository.name.toLowerCase() === "algorithm-tool");
+            repositories = data.filter(
+                (repository) =>
+                    !repository.fork &&
+                    !repository.archived &&
+                    !excludedRepositories.has(repository.name.toLowerCase())
+            );
             if (repositories.length === 0) {
                 repositories = repositoryFallback;
                 if (githubStatus) {
-                    githubStatus.textContent = "GitHub did not return algorithm-tool; showing its existing repository link.";
+                    githubStatus.textContent = "GitHub did not return project repositories; showing verified fallback entries.";
                 }
-            }
-            if (githubStatus) {
-                if (repositories.length > 0 && repositories !== repositoryFallback) githubStatus.textContent = "";
+            } else if (githubStatus) {
+                githubStatus.textContent = "";
             }
         } catch (error) {
             repositories = repositoryFallback;
             if (githubStatus) {
-                githubStatus.textContent = `GitHub is unavailable (${error.message}); showing the existing algorithm-tool repository link.`;
+                githubStatus.textContent = `GitHub is unavailable (${error.message}); showing verified repository entries.`;
             }
         }
         renderProjects();
